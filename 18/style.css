@@ -1,0 +1,24 @@
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b0a09;color:#d8d2c4;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}[hidden]{display:none!important}main{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none;outline:none!important}canvas:focus,canvas:focus-visible{outline:none!important}header{position:fixed;top:24px;left:28px;letter-spacing:.16em;pointer-events:none;color:var(--label)}a{color:inherit;text-decoration:none;pointer-events:auto}#status{position:fixed;right:28px;bottom:22px;max-width:calc(100vw - 56px);margin:0;font-size:10px;letter-spacing:.1em;text-transform:uppercase;text-align:right;color:var(--label);pointer-events:none}
+/* The progress line under the loading text: a faint track, filled from the
+   left as the light is baked (--progress, 0 to 1). */
+#status .line{display:block;width:200px;max-width:100%;height:1px;margin:7px 0 0 auto;background:#e6dccb26}
+#status .line span{display:block;height:100%;background:var(--label);transform-origin:left;transform:scaleX(var(--progress,0));transition:transform .2s linear}
+/* On a narrow screen, above the controls. */
+@media(max-width:640px){#status{bottom:58px;left:28px}}
+/* One light label color for the header, the closed settings title, the
+   loading text and the controls: warm parchment at 72% opacity. */
+:root{--label:#e6dccbb8}
+.ui-hidden header,.ui-hidden .lil-gui,.ui-hidden #controls{display:none}
+#controls{position:fixed;left:28px;bottom:22px;margin:0;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--label);pointer-events:none}
+#controls b{font-weight:700}
+#controls .touch{display:none}
+@media(pointer:coarse){#controls .keys{display:none}#controls .touch{display:inline}}
+.lil-gui.root{top:20px;right:28px}
+.lil-gui.root,.lil-gui.root .lil-gui{--background-color:#0d0c0bf0;--text-color:#d8d2c4;--title-background-color:transparent;--title-text-color:#e6dfd0;--widget-color:#24211d;--hover-color:#332f29;--focus-color:#433d35;--number-color:#e3c48f;--string-color:#e3c48f;--font-size:11px;--font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.lil-gui.root,.lil-gui.root *{text-transform:uppercase}
+.lil-gui.root.closed,.lil-gui.root .lil-gui{background-color:transparent}
+.lil-gui.root .title{text-align:center}
+.lil-gui.root>.title{font-weight:400;letter-spacing:.16em}
+.lil-gui.root.closed{--title-text-color:var(--label)}
+.lil-gui.root .title::before{position:static;padding-right:2px}
+@media(max-width:650px){header,.lil-gui.root>.title{letter-spacing:.08em}header{left:18px;top:20px;font-size:9px;letter-spacing:.08em}.lil-gui.root{right:16px;top:52px}#controls{left:18px;bottom:18px;font-size:9px;letter-spacing:.06em}}

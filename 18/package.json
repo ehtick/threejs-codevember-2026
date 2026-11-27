@@ -1,0 +1,7 @@
+{
+  "name": "codevember-2026-pendulum",
+  "private": true,
+  "type": "module",
+  "scripts": {"start": "python3 scripts/serve.py", "test": "node --test tests/*.test.mjs"},
+  "devDependencies": {"three": "https://codeload.github.com/mrdoob/three.js/tar.gz/4f5d6bc0c7ec777e06703b56c7b7089e99be11d5"}
+}
