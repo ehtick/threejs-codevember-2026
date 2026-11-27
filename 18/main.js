@@ -10,6 +10,7 @@ import { createViewer, TOUR_PERIOD } from './viewer.js';
 import { createSettings, createSettingsPanel } from './settings.js';
 import { createFurnishings } from './furnishings.js';
 import { createVertexBake, BAKE_SCALE } from './vertexbake.js';
+import { createSoundscape } from './soundscape.js';
 import { createSky, createSunTint, sunDirection } from './sky.js';
 
 const nextFrame = () => new Promise(requestAnimationFrame);
@@ -125,6 +126,7 @@ export async function startExperiment() {
   const pendulum = createPendulum(anchor, settings);
   const crossing = createPendulum(crossingAnchor(), settings, CROSSING_SWING);
   const pendulums = [pendulum, crossing];
+  const balls = pendulums.map(({ ball }) => ball.position);
   for (const { group } of pendulums) scene.add(group);
   const triangles = scene.children.concat(furnishings.group.children).reduce((sum, o) => sum + (o.isMesh && !o.isInstancedMesh ? o.geometry.index.count / 3 : 0), 0);
 
@@ -299,7 +301,14 @@ export async function startExperiment() {
     showBakedLight();
     post.apply();
   }
+  // Sound (soundscape.js): built on the first click, tap or key press, as
+  // browsers require; M or the panel turns it off and on.
+  const soundscape = createSoundscape();
+  soundscape.setEnabled(settings.sound);
+  const listen = () => soundscape.start(undefined, pendulums.length);
+  for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, listen, { capture: true });
   panel = createSettingsPanel(settings, {
+    sound: on => soundscape.setEnabled(on),
     bake: startBake,
     sunMoved,
     sunView: fitSun,
@@ -339,8 +348,9 @@ export async function startExperiment() {
     if (e.code === 'Space') { e.preventDefault(); settings.paused = !settings.paused; }
     if (e.code === 'KeyR') viewer.reset();
     if (e.code === 'KeyH') document.body.classList.toggle('ui-hidden');
+    if (e.code === 'KeyM') { settings.sound = !settings.sound; soundscape.setEnabled(settings.sound); }
   });
-  document.addEventListener('visibilitychange', () => { last = 0; samples = []; });
+  document.addEventListener('visibilitychange', () => { last = 0; samples = []; if (document.hidden) soundscape.suspend(); else soundscape.resume(); });
   renderer.onDeviceLost = info => showStatus(`Graphics device lost: ${info.message}. Reload to restart.`);
 
   advance(0);
@@ -363,6 +373,7 @@ export async function startExperiment() {
     if (document.hidden || manual) { last = 0; return; }
     const raw = last ? (now - last) / 1000 : 1 / 60, dt = Math.min(raw, .1); last = now;
     advance(dt); render(); showTourTime();
+    soundscape.update(camera, simTime, pendulum.state.period / 2, balls);
     if (raw > 0) samples.push(raw * 1000);
     if (now - windowStart > 2000 && samples.length > 10) {
       const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
@@ -375,7 +386,7 @@ export async function startExperiment() {
   requestAnimationFrame(frame);
 
   const api = window.cathedral = {
-    renderer, scene, camera, settings, post, pendulum, pendulums, furnishings, viewer, materials, parts, bake, probe, captureProbe, mirror, metrics, displayOutput, advance, render, resize, apply, sky, tint,
+    renderer, scene, camera, settings, post, pendulum, pendulums, soundscape, furnishings, viewer, materials, parts, bake, probe, captureProbe, mirror, metrics, displayOutput, advance, render, resize, apply, sky, tint,
     get time() { return simTime; }, set time(value) { simTime = value; },
     get manual() { return manual; }, set manual(value) { manual = !!value; last = 0; },
     gui: panel.gui,

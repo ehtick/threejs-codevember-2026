@@ -2,7 +2,7 @@ import GUI from 'three/addons/libs/lil-gui.module.min.js';
 
 export function createSettings(reducedMotion) {
   return {
-    paused: reducedMotion, tour: true,
+    paused: reducedMotion, tour: true, sound: true,
     // Pendulum
     radius: 1, height: .2, amplitude: 5, earth: 2000,
     // Light: the sky and sun through the windows (the bounce light baked
@@ -24,6 +24,7 @@ const HDR_PEAK_HELP = 'Highlight ceiling relative to SDR white. Your browser ada
 export function createSettingsPanel(settings, actions, performanceInfo, displayOutput = null) {
   const gui = new GUI({ title: 'Settings', width: 250 });
   gui.add(settings, 'paused').name('Paused').listen();
+  gui.add(settings, 'sound').name('Sound').listen().onChange(actions.sound);
 
   const bob = gui.addFolder('Pendulum');
   bob.add(settings, 'radius', .15, 1.2, .01).name('Ball radius (m)');
