@@ -29,7 +29,7 @@ export function createSettingsPanel(settings, actions, performanceInfo, displayO
   bob.add(settings, 'radius', .15, 1.2, .01).name('Ball radius (m)');
   bob.add(settings, 'height', .2, 12, .1).name('Lowest gap (m)');
   bob.add(settings, 'amplitude', 0, 26, .1).name('Half swing (m)');
-  bob.add(settings, 'earth', 0, 2000, 1).name('Earth spin ×');
+  bob.add(settings, 'earth', 0, 2500, 1).decimals(0).name('Earth spin ×');
   bob.close();
 
   // Changing what the bake sees starts a new bake (the vertices take the new

@@ -4,9 +4,9 @@ import { buildCathedral, pendulumAnchor, crossingAnchor, derived, NAVE, M, BOUND
 import { createStone, createFloor, createGlass, stainedGlass, createOak, createBrass, glassGlow, probe, withProbe, floorReflection, weathering, stoneAlbedo, grisailleGlass } from './materials.js';
 import { reflector } from 'three/tsl';
 import { bakeNoiseVolume } from './noise-volume.js';
-import { createPendulum, CROSSING_CLEAR } from './pendulum.js';
+import { createPendulum, CROSSING_SWING, loopTiming } from './pendulum.js';
 import { createPostProcessing } from './post-processing.js';
-import { createViewer } from './viewer.js';
+import { createViewer, TOUR_PERIOD } from './viewer.js';
 import { createSettings, createSettingsPanel } from './settings.js';
 import { createFurnishings } from './furnishings.js';
 import { createVertexBake, BAKE_SCALE } from './vertexbake.js';
@@ -49,6 +49,11 @@ export async function startExperiment() {
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const settings = createSettings(reducedMotion);
+  // The tour and the pendulums come round together (pendulum.js): the
+  // earth's spin a few percent off its setting, the tour a little off its
+  // pace, so that left alone the page loops every few minutes.
+  const loop = loopTiming(TOUR_PERIOD, settings);
+  settings.earth = loop.earth;
   const scene = new Scene();
   scene.background = new Color(0);
   const camera = new PerspectiveCamera(45, innerWidth / innerHeight, .1, 140);
@@ -118,7 +123,7 @@ export async function startExperiment() {
   // Two: over the labyrinth in the nave, and in the crossing between the
   // transepts' portals, a quarter of a swing ahead of the first.
   const pendulum = createPendulum(anchor, settings);
-  const crossing = createPendulum(crossingAnchor(), settings, { azimuth: 0, clear: CROSSING_CLEAR, delay: 2.8 });
+  const crossing = createPendulum(crossingAnchor(), settings, CROSSING_SWING);
   const pendulums = [pendulum, crossing];
   for (const { group } of pendulums) scene.add(group);
   const triangles = scene.children.concat(furnishings.group.children).reduce((sum, o) => sum + (o.isMesh && !o.isInstancedMesh ? o.geometry.index.count / 3 : 0), 0);
@@ -219,7 +224,7 @@ export async function startExperiment() {
   }
   showBakedLight();
 
-  const viewer = createViewer(camera, canvas, { reducedMotion, plan: parts, tour: settings.tour });
+  const viewer = createViewer(camera, canvas, { reducedMotion, plan: parts, tour: settings.tour, tourRate: loop.tourSpeed });
   let simTime = 0;
 
   // Always the display's native pixel ratio, only capped so the drawing

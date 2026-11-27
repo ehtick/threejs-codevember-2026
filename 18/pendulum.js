@@ -1,6 +1,6 @@
 import { CylinderGeometry, Group, Mesh, SphereGeometry, Vector3 } from 'three/webgpu';
 import { createBrass, createChrome, createSteel, thinLine } from './materials.js';
-import { NAVE, derived, M } from './cathedral.js';
+import { NAVE, derived, M, pendulumAnchor } from './cathedral.js';
 
 // Room for a bob, as half its width across x and half its length along z.
 // In the nave: between the faces of the piers' shafts, and short of the end
@@ -9,11 +9,14 @@ import { NAVE, derived, M } from './cathedral.js';
 // gate, which also keeps it off the transepts' piers.
 export const NAVE_CLEAR = { halfWidth: NAVE.pierAxis - NAVE.pier - NAVE.colonnette - .3, halfLength: derived.length / 2 - 3 };
 export const CROSSING_CLEAR = { halfWidth: 4 * M - 1.5, halfLength: 5.8 };
+// The crossing's pendulum starts along the transepts, a quarter of a swing
+// ahead of the nave's (main.js).
+export const CROSSING_SWING = { azimuth: 0, clear: CROSSING_CLEAR, delay: 2.8 };
 
 export const GRAVITY = 9.81;
 // Paris, where Foucault first showed the Earth turning (Panthéon, 1851).
 export const LATITUDE = 48.85 * Math.PI / 180;
-const SIDEREAL_DAY = 86164.1;
+export const SIDEREAL_DAY = 86164.1;
 
 // Complete elliptic integral of the first kind K(k), by the arithmetic-
 // geometric mean.
@@ -51,6 +54,33 @@ export function pendulumState(t, { length, amplitude, earth = 0, azimuth = Math.
   const theta = 2 * Math.asin(Math.max(-1, Math.min(1, k * jacobiSn(K - omega * t, k))));
   const precession = -2 * Math.PI * Math.sin(LATITUDE) / SIDEREAL_DAY * earth;
   return { theta, theta0, plane: azimuth + precession * t, period: 4 * K / omega };
+}
+
+// The tour (`period` seconds round) and both pendulums as one loop: the
+// camera comes round to its start, and so must the pendulums, swing and
+// plane. A pendulum is where it began after n half-swings with its plane
+// turned through m half-turns if n + m is even (each half flips the bob's
+// side). So the loop lasts n half-swings, the count nearest the tour's
+// length, the earth's spin is nudged until the plane turns through m
+// half-turns in it, and the tour plays a little faster or slower to fit.
+// Both pendulums hang at the same height, so they share the swing. Each
+// swing must be whole at the loop point, or its period there would differ:
+// the crossing's is cut short along the choir, but at the loop point it
+// swings along the transepts.
+export function loopTiming(period, { radius, height, amplitude, earth }) {
+  const length = pendulumAnchor()[1] - height - radius, half = pendulumState(0, { length, amplitude }).period / 2;
+  const halfTurnRate = 2 * Math.sin(LATITUDE) / SIDEREAL_DAY; // half-turns a second per unit of earth
+  let best = null;
+  for (let n = Math.max(1, Math.floor(period / half) - 3); n <= Math.ceil(period / half) + 3; n++) {
+    const duration = n * half, turns = earth * halfTurnRate * duration;
+    for (const m of [Math.floor(turns), Math.ceil(turns)]) {
+      if (m < 1 || (n + m) % 2) continue;
+      const spin = m / (halfTurnRate * duration);
+      const cost = Math.abs(Math.log(period / duration)) + Math.abs(Math.log(spin / earth));
+      if (!best || cost < best.cost) best = { halfSwings: n, halfTurns: m, duration, earth: spin, tourSpeed: period / duration, cost };
+    }
+  }
+  return best;
 }
 
 // Farthest the bob can swing in a plane at angle `plane` from the x axis
